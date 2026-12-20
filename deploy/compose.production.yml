@@ -1,0 +1,104 @@
+name: cineverse-production
+
+x-runtime: &runtime
+  - NODE_ENV=production
+  - PORT=3001
+  - DATABASE_URL
+  - REDIS_URL
+  - FRONTEND_URL
+  - TRUST_PROXY
+  - JWT_ACCESS_SECRET
+  - JWT_REFRESH_SECRET
+  - COOKIE_DOMAIN
+  - COOKIE_SECURE
+  - COOKIE_SAME_SITE
+  - RATE_LIMIT_MEMORY_FALLBACK
+  - TMDB_API_KEY
+  - TMDB_ACCESS_TOKEN
+  - TMDB_API_READ_ACCESS_TOKEN
+  - TMDB_BASE_URL
+  - TMDB_API_BASE_URL
+  - TMDB_IMAGE_BASE_URL
+  - MEDIA_ALLOWED_HOSTS
+  - VIDEO_PROVIDER_MODULE
+  - MEDIA_CDN_BASE_URL
+  - MEDIA_OUTPUT_DIR=/app/data/transcoded
+  - AVATAR_STORAGE_DIR=/app/data/avatars
+  - STORAGE_ENDPOINT
+  - STORAGE_REGION
+  - STORAGE_BUCKET
+  - STORAGE_ACCESS_KEY
+  - STORAGE_SECRET_KEY
+  - STORAGE_PUBLIC_URL
+  - RESEND_API_KEY
+  - RESEND_FROM
+  - EMAIL_HOST
+  - EMAIL_PORT
+  - EMAIL_USER
+  - EMAIL_PASSWORD
+  - EMAIL_FROM
+  - LOG_LEVEL
+
+services:
+  migration:
+    image: cineverse-deploy-api:local
+    command: [npx, prisma, migrate, deploy, --config, prisma.deploy.config.js]
+    profiles: [migration]
+    environment: *runtime
+    healthcheck:
+      disable: true
+    restart: "no"
+
+  api:
+    image: cineverse-deploy-api:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    environment: *runtime
+    volumes:
+      - avatars:/app/data/avatars
+    restart: unless-stopped
+
+  worker:
+    image: cineverse-deploy-api:local
+    command: [node, src/worker.js]
+    profiles: [background]
+    environment: *runtime
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3003/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+    restart: unless-stopped
+
+  media-worker:
+    image: cineverse-deploy-media:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: media
+    profiles: [media]
+    environment: *runtime
+    volumes:
+      - originals:/app/data/originals:ro
+      - transcoded:/app/data/transcoded
+    restart: unless-stopped
+
+  web:
+    image: cineverse-deploy-web:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  avatars:
+  originals:
+  transcoded:

@@ -1,0 +1,555 @@
+generator client {
+  provider               = "prisma-client-js"
+  output                 = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum AccountRole {
+  GUEST
+  USER
+  MODERATOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum MovieType {
+  MOVIE
+  SERIES
+}
+
+enum CatalogStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum SecurityTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum ImportStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id              String            @id @default(uuid()) @db.Uuid
+  email           String            @unique @db.VarChar(320)
+  name            String            @db.VarChar(100)
+  passwordHash    String            @db.VarChar(255)
+  status          UserStatus        @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  avatarKey       String?
+  profile         Json              @default("{}") @db.JsonB
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  deletedAt       DateTime?
+  userRoles       UserRole[]
+  sessions        UserSession[]
+  securityTokens  SecurityToken[]
+  watchlist       Watchlist?
+  favorites       Favorite[]
+  history         WatchHistory[]
+  reviews         Review[]
+  ratings         Rating[]
+  notifications   Notification[]
+  subscriptions   Subscription[]
+  auditLogs       AdminAuditLog[]   @relation("AuditActor")
+
+  @@index([status, createdAt])
+  @@index([deletedAt])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        AccountRole      @unique
+  userRoles   UserRole[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+}
+
+model Permission {
+  id        String           @id @default(uuid()) @db.Uuid
+  key       String           @unique @db.VarChar(120)
+  roles     RolePermission[]
+}
+
+model UserRole {
+  userId    String   @db.Uuid
+  roleId    String   @db.Uuid
+  assignedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId, userId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserSession {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  refreshTokenHash String   @unique @db.VarChar(64)
+  userAgent        String?  @db.VarChar(512)
+  ipHash           String?  @db.VarChar(64)
+  expiresAt        DateTime
+  lastUsedAt       DateTime @default(now())
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([expiresAt])
+}
+
+model SecurityToken {
+  id        String               @id @default(uuid()) @db.Uuid
+  userId    String               @db.Uuid
+  tokenHash String               @unique @db.VarChar(64)
+  purpose   SecurityTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt])
+}
+
+model Movie {
+  id            String        @id @default(uuid()) @db.Uuid
+  tmdbId        Int?          @unique
+  type          MovieType     @default(MOVIE)
+  slug          String        @unique @db.VarChar(180)
+  title         String        @db.VarChar(240)
+  tagline       String?       @db.VarChar(500)
+  description   String        @db.Text
+  year          Int?
+  releaseDate   DateTime?
+  duration      Int?
+  rating        Float         @default(0)
+  voteCount     Int           @default(0)
+  popularity    Float         @default(0)
+  language      String?       @db.VarChar(80)
+  country       String?       @db.VarChar(100)
+  certification String?       @db.VarChar(40)
+  quality       String?       @db.VarChar(40)
+  posterUrl     String?       @db.Text
+  backdropUrl   String?       @db.Text
+  streamUrl     String?       @db.Text
+  streamVariants Json         @default("[]") @db.JsonB
+  subtitleTracks Json         @default("[]") @db.JsonB
+  audioTracks   Json          @default("[]") @db.JsonB
+  cast          Json          @default("[]") @db.JsonB
+  crew          Json          @default("[]") @db.JsonB
+  original      Boolean       @default(false)
+  featured      Boolean       @default(false)
+  status        CatalogStatus @default(DRAFT)
+  metadata      Json          @default("{}") @db.JsonB
+  importedAt    DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  genres        MovieGenre[]
+  categories    MovieCategory[]
+  activity      ContentActivity[]
+  castMembers   MovieCast[]
+  crewMembers   MovieCrew[]
+  tvShow        TVShow?
+  watchlistItems WatchlistItem[]
+  favorites     Favorite[]
+  history       WatchHistory[]
+  reviews       Review[]
+  ratings       Rating[]
+  contentSources ContentSource[]
+
+  @@index([type, status, releaseDate])
+  @@index([status, featured, popularity(sort: Desc)])
+  @@index([status, rating(sort: Desc), voteCount(sort: Desc)])
+  @@index([status, year(sort: Desc)])
+  @@index([deletedAt])
+  @@index([title])
+}
+
+model Genre {
+  id        String       @id @default(uuid()) @db.Uuid
+  tmdbId    Int?         @unique
+  name      String       @unique @db.VarChar(80)
+  slug      String       @unique @db.VarChar(100)
+  movies    MovieGenre[]
+  categories MovieCategory[]
+  createdAt DateTime     @default(now())
+}
+
+model MovieCategory {
+  movieId  String @db.Uuid
+  genreId  String @db.Uuid
+  movie    Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre    Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId, movieId])
+}
+
+model ContentActivity {
+  id              String   @id @default(uuid()) @db.Uuid
+  movieId         String   @db.Uuid
+  viewerKey       String   @db.VarChar(64)
+  kind            String   @db.VarChar(24)
+  bucket          DateTime
+  progressSeconds Int?
+  createdAt       DateTime @default(now())
+  movie           Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([movieId, viewerKey, kind, bucket])
+  @@index([createdAt, kind, movieId])
+  @@index([movieId, createdAt])
+}
+
+model MovieGenre {
+  movieId String @db.Uuid
+  genreId String @db.Uuid
+  movie   Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId, movieId])
+}
+
+model Person {
+  id          String      @id @default(uuid()) @db.Uuid
+  tmdbId      Int?        @unique
+  slug        String      @unique @db.VarChar(180)
+  name        String      @db.VarChar(180)
+  profilePath String?     @db.Text
+  castIn      MovieCast[]
+  crewIn      MovieCrew[]
+  createdAt   DateTime    @default(now())
+
+  @@index([name])
+}
+
+model MovieCast {
+  movieId  String  @db.Uuid
+  personId String  @db.Uuid
+  character String? @db.VarChar(180)
+  castOrder Int     @default(0)
+  movie    Movie   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person   Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, personId])
+  @@index([personId, movieId])
+}
+
+model MovieCrew {
+  movieId String @db.Uuid
+  personId String @db.Uuid
+  job     String @db.VarChar(120)
+  movie   Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person  Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, personId, job])
+  @@index([personId, movieId])
+}
+
+model TVShow {
+  id        String   @id @default(uuid()) @db.Uuid
+  movieId   String   @unique @db.Uuid
+  tmdbId    Int?     @unique
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  seasons   Season[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Season {
+  id          String    @id @default(uuid()) @db.Uuid
+  tvShowId    String    @db.Uuid
+  seasonNumber Int
+  name        String    @db.VarChar(180)
+  overview    String?   @db.Text
+  posterUrl   String?   @db.Text
+  episodes    Episode[]
+  tvShow      TVShow    @relation(fields: [tvShowId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([tvShowId, seasonNumber])
+  @@index([tvShowId, seasonNumber])
+}
+
+model Episode {
+  id            String         @id @default(uuid()) @db.Uuid
+  seasonId      String         @db.Uuid
+  tmdbId        Int?           @unique
+  episodeNumber Int
+  name          String         @db.VarChar(240)
+  overview      String?        @db.Text
+  runtime       Int?
+  stillUrl      String?        @db.Text
+  streamUrl     String?        @db.Text
+  metadata      Json           @default("{}") @db.JsonB
+  season        Season         @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  history       WatchHistory[]
+  createdAt     DateTime       @default(now())
+
+  @@unique([seasonId, episodeNumber])
+  @@index([seasonId, episodeNumber])
+}
+
+model Watchlist {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @unique @db.Uuid
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     WatchlistItem[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model WatchlistItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  watchlistId String    @db.Uuid
+  movieId     String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  movie       Movie     @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([watchlistId, movieId])
+  @@index([watchlistId, createdAt(sort: Desc)])
+}
+
+model Favorite {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  movieId   String   @db.Uuid
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model WatchHistory {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  movieId         String   @db.Uuid
+  episodeId       String?  @db.Uuid
+  progressSeconds Int      @default(0)
+  durationSeconds Int?
+  completed       Boolean  @default(false)
+  lastWatchedAt   DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie           Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  episode         Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastWatchedAt(sort: Desc)])
+  @@index([movieId, lastWatchedAt(sort: Desc)])
+  @@unique([userId, movieId, episodeId])
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  movieId   String   @db.Uuid
+  title     String?  @db.VarChar(160)
+  body      String   @db.VarChar(4000)
+  rating    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([movieId, createdAt(sort: Desc)])
+}
+
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  movieId   String   @db.Uuid
+  score     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([movieId, score])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  sourceJobId String? @unique @db.VarChar(180)
+  userId    String   @db.Uuid
+  title     String   @db.VarChar(180)
+  message   String   @db.VarChar(1000)
+  category  String   @default("GENERAL") @db.VarChar(40)
+  link      String?  @db.VarChar(500)
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @db.Uuid
+  provider             String             @db.VarChar(80)
+  providerSubscriptionId String?           @unique @db.VarChar(180)
+  plan                 String              @db.VarChar(80)
+  status               SubscriptionStatus @default(TRIALING)
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  payments             PaymentReference[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, currentPeriodEnd])
+}
+
+model PaymentReference {
+  id           String       @id @default(uuid()) @db.Uuid
+  subscriptionId String     @db.Uuid
+  provider     String       @db.VarChar(80)
+  reference    String       @unique @db.VarChar(180)
+  amountMinor Int
+  currency    String       @db.Char(3)
+  status       String       @db.VarChar(40)
+  metadata     Json         @default("{}") @db.JsonB
+  createdAt   DateTime     @default(now())
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, createdAt(sort: Desc)])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(120)
+  resource   String   @db.VarChar(120)
+  resourceId String?  @db.VarChar(180)
+  requestId  String?  @db.VarChar(80)
+  ipHash     String?  @db.VarChar(64)
+  changes    Json     @default("{}") @db.JsonB
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([resource, resourceId])
+}
+
+model TMDBImportJob {
+  id          String       @id @default(uuid()) @db.Uuid
+  tmdbId      Int
+  mediaType   MovieType
+  status      ImportStatus @default(QUEUED)
+  requestedBy String?      @db.Uuid
+  categoryIds String[]     @default([]) @db.Uuid
+  errorCode   String?      @db.VarChar(80)
+  errorMessage String?     @db.VarChar(1000)
+  movieId     String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  finishedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([tmdbId, mediaType, createdAt(sort: Desc)])
+}
+
+model TMDBSyncHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  tmdbId    Int
+  mediaType MovieType
+  movieId   String?  @db.Uuid
+  action    String   @db.VarChar(40)
+  changes   Json     @default("{}") @db.JsonB
+  createdAt DateTime @default(now())
+
+  @@index([tmdbId, createdAt(sort: Desc)])
+}
+
+model EmailDelivery {
+  jobKey        String   @id @db.VarChar(200)
+  providerId    String?  @unique @db.VarChar(100)
+  kind          String   @db.VarChar(40)
+  status        String   @db.VarChar(40)
+  lastCheckedAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, lastCheckedAt])
+}
+
+model ContentSource {
+  id                String   @id @default(uuid()) @db.Uuid
+  movieId           String?  @db.Uuid
+  provider          String   @db.VarChar(60)
+  externalId        String   @db.VarChar(240)
+  originalUrl       String?  @db.Text
+  sourceReference   String   @db.Text
+  mediaType         String   @db.VarChar(40)
+  licenseName       String   @db.VarChar(240)
+  attribution       String?  @db.Text
+  rightsStatus      String   @default("pending") @db.VarChar(40)
+  processingAllowed Boolean  @default(false)
+  redistributionAllowed Boolean @default(false)
+  availability      String   @default("unknown") @db.VarChar(40)
+  verifiedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  movie             Movie?   @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  jobs              MediaProcessingJob[]
+
+  @@unique([provider, externalId])
+  @@index([movieId])
+}
+
+model MediaProcessingJob {
+  id              String   @id @default(uuid()) @db.Uuid
+  sourceId        String   @db.Uuid
+  status          String   @default("queued") @db.VarChar(40)
+  outputReference String?  @db.Text
+  publishedUrl    String?  @db.Text
+  publishedPrefix String?  @db.Text
+  publishedAt     DateTime?
+  errorSummary    String?  @db.VarChar(240)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  source          ContentSource @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@index([sourceId, createdAt])
+  @@index([status, createdAt])
+}

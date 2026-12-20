@@ -1,0 +1,1 @@
+export function Loader({ full = false, label = 'Loading your next story…' }) { return <div className={`loader-wrap ${full ? 'loader-full' : ''}`} role="status"><span className="loader-orb" /><span>{label}</span></div> }

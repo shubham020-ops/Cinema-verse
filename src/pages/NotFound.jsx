@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom'
+export default function NotFound() { return <div className="not-found-page"><span className="not-found-code">404</span><span className="eyebrow">This is an unexpected plot twist</span><h1>The story took<br /><em>another turn.</em></h1><p>We can’t find that page, but there’s always another story.</p><Link to="/" className="button button-primary">Back to the beginning</Link></div> }

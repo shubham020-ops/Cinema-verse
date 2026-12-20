@@ -1,0 +1,14 @@
+.auth-carousel { isolation: isolate; }
+.auth-carousel .auth-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .55s ease; z-index: -2; }
+.auth-carousel .auth-slide.active { opacity: 1; }
+.auth-carousel .auth-carousel-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg,rgba(8,9,13,.94),rgba(8,9,13,.15) 70%); pointer-events: none; }
+.auth-carousel .auth-carousel-copy { position: relative; z-index: 2; }
+.auth-carousel-copy strong { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .auth-carousel .auth-slide { transition: none; } }
+
+.auth-legal-link { color: var(--accent, #b99af5); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.auth-legal-dialog { color: var(--text, #f5f2fa); background: #191520; border: 1px solid #51445e; border-radius: 16px; padding: 24px; max-width: min(520px, 90vw); max-height: 80vh; overflow: auto; }
+.auth-legal-dialog::backdrop { background: #000a; }
+.auth-legal-dialog h3 { margin-top: 16px; }
+.auth-legal-dialog p { line-height: 1.5; }
+.auth-legal-dialog .button { margin-top: 16px; }
