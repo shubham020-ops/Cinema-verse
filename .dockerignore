@@ -25,3 +25,16 @@ backend/*
 **/.env*
 **/node_modules
 backend/src/generated
+
+!frontend/
+!frontend/**
+!admin/
+!admin/**
+!shared/
+!shared/**
+**/.env*
+**/node_modules
+**/dist
+!infrastructure/
+!infrastructure/**
+**/.env*

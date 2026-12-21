@@ -50,6 +50,7 @@ services:
     restart: "no"
 
   api:
+    stop_grace_period: 20s
     image: cineverse-deploy-api:local
     build:
       context: ..
@@ -61,9 +62,9 @@ services:
     restart: unless-stopped
 
   worker:
+    stop_grace_period: 20s
     image: cineverse-deploy-api:local
     command: [node, src/worker.js]
-    profiles: [background]
     environment: *runtime
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3003/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -72,7 +73,11 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+    depends_on:
+      api:
+        condition: service_healthy
   media-worker:
+    stop_grace_period: 30m
     image: cineverse-deploy-media:local
     build:
       context: ..
@@ -91,8 +96,27 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       target: web
+      args:
+        VITE_API_URL: ${CINEVERSE_API_URL:-/api/v1}
+        VITE_ADMIN_URL: ${CINEVERSE_ADMIN_URL:-}
     ports:
       - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    image: cineverse-deploy-admin:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: admin-web
+      args:
+        VITE_API_URL: ${CINEVERSE_ADMIN_API_URL:-/api/v1}
+        VITE_FRONTEND_URL: ${CINEVERSE_FRONTEND_URL:-}
+    ports:
+      - "8081:8080"
     depends_on:
       api:
         condition: service_healthy

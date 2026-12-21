@@ -1,0 +1,137 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cineverse
+      POSTGRES_USER: cineverse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, cineverse, -d, cineverse]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    stop_grace_period: 20s
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: api
+    environment: &runtime
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL
+      - REDIS_URL
+      - FRONTEND_URL
+      - TRUST_PROXY
+      - JWT_ACCESS_SECRET
+      - JWT_REFRESH_SECRET
+      - COOKIE_DOMAIN
+      - COOKIE_SECURE
+      - COOKIE_SAME_SITE
+      - RATE_LIMIT_MEMORY_FALLBACK
+      - TMDB_API_KEY
+      - TMDB_ACCESS_TOKEN
+      - TMDB_API_READ_ACCESS_TOKEN
+      - TMDB_BASE_URL
+      - TMDB_API_BASE_URL
+      - TMDB_IMAGE_BASE_URL
+      - MEDIA_ALLOWED_HOSTS
+      - VIDEO_PROVIDER_MODULE
+      - MEDIA_CDN_BASE_URL
+      - MEDIA_OUTPUT_DIR=/app/data/transcoded
+      - AVATAR_STORAGE_DIR=/app/data/avatars
+      - STORAGE_ENDPOINT
+      - STORAGE_REGION
+      - STORAGE_BUCKET
+      - STORAGE_ACCESS_KEY
+      - STORAGE_SECRET_KEY
+      - STORAGE_PUBLIC_URL
+      - RESEND_API_KEY
+      - RESEND_FROM
+      - EMAIL_HOST
+      - EMAIL_PORT
+      - EMAIL_USER
+      - EMAIL_PASSWORD
+      - EMAIL_FROM
+      - LOG_LEVEL
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - avatars:/app/data/avatars
+    depends_on: &dependencies
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    stop_grace_period: 20s
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: api
+    command: [node, src/worker.js]
+    environment: *runtime
+    depends_on: *dependencies
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3003/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        VITE_API_URL: /api/v1
+        VITE_ADMIN_URL: ${CINEVERSE_ADMIN_URL:-http://localhost:8081}
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: admin-web
+      args:
+        VITE_API_URL: /api/v1
+        VITE_FRONTEND_URL: ${CINEVERSE_FRONTEND_URL:-http://localhost:8080}
+    ports:
+      - "8081:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+    external: true
+    name: ${CINEVERSE_POSTGRES_VOLUME:-backend_cineverse-postgres}
+  redis-data:
+    external: true
+    name: ${CINEVERSE_REDIS_VOLUME:-backend_cineverse-redis}
+  avatars:
+    external: true
+    name: ${CINEVERSE_AVATAR_VOLUME:-backend_cineverse-avatars}

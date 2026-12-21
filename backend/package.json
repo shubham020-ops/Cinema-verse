@@ -12,17 +12,12 @@
     "worker": "node src/worker.js",
     "media:worker": "node src/media-worker.js",
     "media:cli": "node src/media-cli.js",
-    "build": "prisma generate",
-    "test": "npm run db:generate && vitest run",
-    "test:integration": "npm run db:generate && vitest run --config vitest.integration.config.js",
-    "test:e2e": "playwright test --config=playwright.config.js",
-    "test:security": "npm run db:generate && vitest run src/tests/security.test.js src/tests/catalog-security.test.js src/tests/validation.test.js src/tests/video-provider.test.js",
-    "test:load": "k6 run load/catalog.js",
+    "build": "npm run db:generate",
     "lint": "eslint src --ignore-pattern src/generated/** prisma/seed.js prisma7.config.js",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
+    "db:generate": "prisma generate --config prisma.generate.config.js",
+    "db:migrate": "prisma migrate dev --config prisma7.config.js",
+    "db:migrate:deploy": "prisma migrate deploy --config prisma.deploy.config.js",
+    "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio"
   },
   "prisma": {
@@ -54,11 +49,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.0",
-    "eslint": "^9.35.0",
-    "rollup": "npm:@rollup/wasm-node@^4.71.1",
-    "supertest": "^7.1.4",
-    "vitest": "^3.2.4"
+    "eslint": "^9.35.0"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,

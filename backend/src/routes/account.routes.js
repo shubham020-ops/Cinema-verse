@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Prisma } from '../generated/prisma/client.js'
 import { failure, success } from '../http/response.js'
 import { validate } from '../http/validate.js'
-import { historyCreateSchema, historyPatchSchema, idParamSchema, reviewSchema, uuidParamSchema, watchlistAddSchema } from '../validation/userContent.js'
+import { historyCreateSchema, historyPatchSchema, reviewSchema, uuidParamSchema, watchlistAddSchema } from '../validation/userContent.js'
 
 export function createAccountRouter({ prisma, catalog, authMiddleware }) {
   const router = Router()

@@ -1,0 +1,14 @@
+.development-preview { width: min(1100px, calc(100% - 36px)); margin: auto; padding: 120px 0 64px; }
+.development-preview h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1.1; }
+.preview-label { color: #ff9ba6; font-weight: 700; }
+.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; margin: 26px 0; }
+.preview-card, .preview-detail { display: grid; gap: 10px; padding: 20px; border: 1px solid #ffffff25; border-radius: 10px; }
+.preview-card { min-height: 180px; align-content: end; }
+.preview-card strong { font-size: 1.4rem; }
+.preview-card span { color: #e2dfe8; font-size: .85rem; }
+.preview-card p { margin: 0; }
+.preview-color-0 { background: linear-gradient(135deg,#173e50,#14202d); }
+.preview-color-1 { background: linear-gradient(135deg,#24523e,#142a23); }
+.preview-color-2 { background: linear-gradient(135deg,#594038,#291d23); }
+.preview-color-3 { background: linear-gradient(135deg,#492c56,#22182c); }
+.development-preview > a, .preview-detail a { color: #ff9ba6; text-decoration: underline; }

@@ -1,0 +1,301 @@
+# Production cleanup report
+
+## Removed directories
+
+- backend/src/tests
+- backend/e2e
+- backend/load
+- backend/test-results
+- deploy/load
+
+## Removed files
+
+
+- admin\src\pages\AdminPage.test.jsx
+- admin\src\testSetup.js
+- admin\src\utils\adminMediaUrl.test.js
+- backend\e2e\cineverse.spec.js
+- backend\load\catalog.js
+- backend\playwright.config.js
+- backend\src\tests\admin-bootstrap.test.js
+- backend\src\tests\admin-catalog-import.test.js
+- backend\src\tests\admin-import.integration.test.js
+- backend\src\tests\auth-middleware.test.js
+- backend\src\tests\auth.service.test.js
+- backend\src\tests\avatar.test.js
+- backend\src\tests\catalog-list.test.js
+- backend\src\tests\catalog-security.test.js
+- backend\src\tests\email-delivery.test.js
+- backend\src\tests\hls-playlist.test.js
+- backend\src\tests\homepage.test.js
+- backend\src\tests\http.integration.test.js
+- backend\src\tests\media-processing.test.js
+- backend\src\tests\media-publication.test.js
+- backend\src\tests\public-cache.test.js
+- backend\src\tests\security.test.js
+- backend\src\tests\tmdb-catalog.test.js
+- backend\src\tests\tmdb-client.test.js
+- backend\src\tests\tmdb-env.test.js
+- backend\src\tests\tmdb-mapper.test.js
+- backend\src\tests\validation.test.js
+- backend\src\tests\video-provider.fixture.js
+- backend\src\tests\video-provider.test.js
+- backend\src\tests\welcome-email.test.js
+- backend\src\tests\worker-health.test.js
+- backend\test-results\.last-run.json
+- backend\test-results\cineverse-browse-the-home-page-and-search-the-API-catalog\error-context.md
+- backend\test-results\cineverse-browse-the-home-page-and-search-the-API-catalog\trace.zip
+- backend\test-results\cineverse-sign-in-open-a-t-27677-t-and-profile-then-sign-out\error-context.md
+- backend\test-results\cineverse-sign-in-open-a-t-27677-t-and-profile-then-sign-out\trace.zip
+- backend\vitest.config.js
+- backend\vitest.integration.config.js
+- backend\vitest.media.config.js
+- backend\vitest.unit.config.js
+- deploy\compose-input.txt
+- deploy\compose.verify.yml
+- deploy\load\client.mjs
+- deploy\load\results-d86efc9356fe.json
+- deploy\load\results-d86efc9356fe.resources.jsonl
+- deploy\load\results-d95c810f8b68.json
+- deploy\load\results-d95c810f8b68.resources.jsonl
+- deploy\load\results-f39a1a52f7ac.json
+- deploy\load\results-faf6e75d7313.json
+- deploy\load\results-faf6e75d7313.resources.jsonl
+- deploy\load\run.ps1
+- deploy\load\runtime.mjs
+- deploy\load\seed.mjs
+- deploy\load\server.mjs
+- deploy\load\summarize.mjs
+- deploy\verify-local.ps1
+- deploy\verify-media.mjs
+- frontend\src\components\auth\AuthMovieCarousel.test.jsx
+- frontend\src\components\common\RouteErrorBoundary.test.jsx
+- frontend\src\components\movie\CoverflowShelf.test.jsx
+- frontend\src\components\movie\FeaturedHero.integration.test.jsx
+- frontend\src\components\movie\FeaturedHero.test.jsx
+- frontend\src\components\movie\HomeDiscovery.test.jsx
+- frontend\src\components\movie\MovieCard.test.jsx
+- frontend\src\components\movie\TrailerModal.test.jsx
+- frontend\src\context\AuthContext.test.jsx
+- frontend\src\hooks\useHlsPlayback.test.jsx
+- frontend\src\pages\AuthPages.test.jsx
+- frontend\src\pages\Catalog.test.jsx
+- frontend\src\pages\DevelopmentPreview.test.jsx
+- frontend\src\pages\GenresPage.test.jsx
+- frontend\src\pages\TitleDetail.test.jsx
+- frontend\src\pages\TMDBTitleDetail.test.jsx
+- frontend\src\pages\Watch.test.jsx
+- frontend\src\services\api\apiClient.test.js
+- frontend\src\services\api\request.test.js
+- frontend\src\services\repositories\movieRepository.test.js
+- frontend\src\testSetup.js
+- frontend\src\utils\movieMetadata.test.js
+- scripts\compose-validation.vars
+
+## Removed dependencies and scripts
+
+Removed direct development dependencies for Vitest, Playwright, Testing Library, jsdom and Supertest. Removed the backend-only Rollup dependency. Frontend build dependencies remain.
+
+Removed root scripts named test, test:frontend, test:admin, test:backend, test:backend:integration and test:backend:e2e. Removed test scripts from the frontend and admin packages. Removed backend test, test:integration, test:e2e, test:security and test:load scripts. The duplicate JavaScript typecheck build alias was also removed.
+
+Updated both lockfiles and pruned the local dependency tree. Production health checks, Prisma migrations and seed utilities remain.
+
+## Production validation
+
+- Frontend and admin production builds passed.
+- Prisma generation and repository lint passed.
+- Clean dependency installation passed in the production Docker build. The local npm dependency listing contained no test packages.
+- Root, production and backend Compose syntax validation passed without resolving environment files.
+- Docker API, customer web and admin image targets built successfully. The first combined build encountered a network reset and the retry passed.
+- Existing running API and worker readiness returned HTTP 200. The API reported PostgreSQL and Redis ready.
+- Temporary customer and admin containers served their pages and forwarded readiness requests successfully to the existing API.
+- The new API image was built without replacing the running service. Full browser interactions and startup of the new image against the live database were not verified.
+- No deleted test suites were run. No database migrations, volume deletions or data changes were performed.
+
+## Retained project files
+
+This inventory excludes local data, generated output, installed packages and private configuration.
+
+- .dockerignore
+- .gitignore
+- README.md
+- SECURITY.md
+- admin/Dockerfile
+- admin/eslint.config.js
+- admin/index.html
+- admin/package.json
+- admin/src/App.jsx
+- admin/src/components/Loader.jsx
+- admin/src/main.jsx
+- admin/src/pages/AdminPage.jsx
+- admin/src/pages/ResourcePage.jsx
+- admin/src/styles/admin.css
+- admin/src/styles/base.css
+- admin/src/utils/adminMediaUrl.js
+- admin/vite.config.js
+- backend/.dockerignore
+- backend/Dockerfile
+- backend/docker-compose.yml
+- backend/eslint.config.js
+- backend/package-lock.json
+- backend/package.json
+- backend/prisma.deploy.config.js
+- backend/prisma.generate.config.js
+- backend/prisma/migrations/20261217000000_init/migration.sql
+- backend/prisma/migrations/20261218000000_home_categories_activity/migration.sql
+- backend/prisma/migrations/20261220000000_email_delivery/migration.sql
+- backend/prisma/migrations/20261221000000_content_processing/migration.sql
+- backend/prisma/migrations/20261222000000_media_publication/migration.sql
+- backend/prisma/migrations/migration_lock.toml
+- backend/prisma/schema.prisma
+- backend/prisma/seed.js
+- backend/prisma7.config.js
+- backend/src/app.js
+- backend/src/config/env.js
+- backend/src/config/logger.js
+- backend/src/config/mediaRuntime.js
+- backend/src/db/prisma.js
+- backend/src/db/prismaClient.js
+- backend/src/db/redis.js
+- backend/src/http/errorHandler.js
+- backend/src/http/response.js
+- backend/src/http/validate.js
+- backend/src/jobs/queues.js
+- backend/src/media-cli.js
+- backend/src/media-worker.js
+- backend/src/middleware/authenticate.js
+- backend/src/middleware/cache.js
+- backend/src/middleware/csrf.js
+- backend/src/openapi.js
+- backend/src/readiness.js
+- backend/src/routes/account.routes.js
+- backend/src/routes/admin.routes.js
+- backend/src/routes/auth.routes.js
+- backend/src/routes/catalog.routes.js
+- backend/src/routes/health.routes.js
+- backend/src/routes/home.routes.js
+- backend/src/routes/tmdbCatalog.routes.js
+- backend/src/routes/users.routes.js
+- backend/src/security/cookies.js
+- backend/src/security/crypto.js
+- backend/src/security/mediaUrl.js
+- backend/src/security/rateLimit.js
+- backend/src/security/rolePermissions.js
+- backend/src/server.js
+- backend/src/services/adminBootstrap.service.js
+- backend/src/services/adminCatalog.service.js
+- backend/src/services/auth.service.js
+- backend/src/services/avatarImage.js
+- backend/src/services/catalog.service.js
+- backend/src/services/contentDiscovery.service.js
+- backend/src/services/email.service.js
+- backend/src/services/emailDelivery.service.js
+- backend/src/services/engagementEmail.template.js
+- backend/src/services/hlsTranscode.service.js
+- backend/src/services/homepage.service.js
+- backend/src/services/mediaPublication.service.js
+- backend/src/services/resendEmail.service.js
+- backend/src/services/storage.service.js
+- backend/src/services/tmdb.client.js
+- backend/src/services/tmdb.mapper.js
+- backend/src/services/tmdbCatalog.service.js
+- backend/src/services/videoProvider.js
+- backend/src/services/welcomeEmail.service.js
+- backend/src/utils/slugify.js
+- backend/src/validation/auth.js
+- backend/src/validation/catalog.js
+- backend/src/validation/userContent.js
+- backend/src/worker.js
+- backend/src/workerHealth.js
+- deploy/Dockerfile
+- deploy/compose.production.yml
+- deploy/web-server.js
+- docker-compose.yml
+- frontend/Dockerfile
+- frontend/eslint.config.js
+- frontend/index.html
+- frontend/package.json
+- frontend/postcss.config.js
+- frontend/public/cineverse-email-mark.png
+- frontend/public/cineverse-email-mark.svg
+- frontend/src/app/App.jsx
+- frontend/src/app/AppProviders.jsx
+- frontend/src/components/auth/AuthLegalDialog.jsx
+- frontend/src/components/auth/AuthMovieCarousel.jsx
+- frontend/src/components/auth/authCarousel.css
+- frontend/src/components/auth/legalContent.jsx
+- frontend/src/components/common/Button.jsx
+- frontend/src/components/common/Loader.jsx
+- frontend/src/components/common/Logo.jsx
+- frontend/src/components/common/RouteErrorBoundary.jsx
+- frontend/src/components/common/ScrollToTop.jsx
+- frontend/src/components/common/UserAvatar.jsx
+- frontend/src/components/intro/CinematicIntro.jsx
+- frontend/src/components/layout/Footer.jsx
+- frontend/src/components/layout/MainLayout.jsx
+- frontend/src/components/layout/Navbar.jsx
+- frontend/src/components/movie/CoverflowDrag.jsx
+- frontend/src/components/movie/CoverflowShelf.jsx
+- frontend/src/components/movie/FavoriteButton.jsx
+- frontend/src/components/movie/FeaturedHero.jsx
+- frontend/src/components/movie/HomeDiscovery.jsx
+- frontend/src/components/movie/MovieCard.jsx
+- frontend/src/components/movie/MovieRow.jsx
+- frontend/src/components/movie/TrailerModal.jsx
+- frontend/src/context/AuthContext.jsx
+- frontend/src/context/PlayerContext.jsx
+- frontend/src/context/WatchlistContext.jsx
+- frontend/src/hooks/useDebounce.js
+- frontend/src/hooks/useHlsPlayback.js
+- frontend/src/hooks/usePagedCatalog.js
+- frontend/src/hooks/useReducedMotion.js
+- frontend/src/main.jsx
+- frontend/src/pages/AuthPages.jsx
+- frontend/src/pages/AuthTokenPages.jsx
+- frontend/src/pages/Catalog.jsx
+- frontend/src/pages/DevelopmentPreview.jsx
+- frontend/src/pages/GenresPage.jsx
+- frontend/src/pages/Home.jsx
+- frontend/src/pages/InfoPages.jsx
+- frontend/src/pages/LocalCatalog.jsx
+- frontend/src/pages/MyList.jsx
+- frontend/src/pages/NotFound.jsx
+- frontend/src/pages/PersonDetail.jsx
+- frontend/src/pages/ProfilePage.jsx
+- frontend/src/pages/SearchPage.jsx
+- frontend/src/pages/SeasonDetail.jsx
+- frontend/src/pages/TitleDetail.jsx
+- frontend/src/pages/Watch.jsx
+- frontend/src/services/api/apiClient.js
+- frontend/src/services/api/request.js
+- frontend/src/services/repositories/activityRepository.js
+- frontend/src/services/repositories/authRepository.js
+- frontend/src/services/repositories/contactRepository.js
+- frontend/src/services/repositories/historyRepository.js
+- frontend/src/services/repositories/movieRepository.js
+- frontend/src/services/repositories/notificationsRepository.js
+- frontend/src/services/repositories/reviewsRepository.js
+- frontend/src/services/repositories/tmdbRepository.js
+- frontend/src/services/repositories/usersRepository.js
+- frontend/src/services/repositories/watchlistRepository.js
+- frontend/src/styles/catalogDiscovery.css
+- frontend/src/styles/developmentPreview.css
+- frontend/src/styles/globals.css
+- frontend/src/styles/home.css
+- frontend/src/utils/movieMetadata.js
+- frontend/src/utils/safeMediaUrl.js
+- frontend/tailwind.config.js
+- frontend/vite.config.js
+- infrastructure/nginx/domains.conf.example
+- infrastructure/nginx/spa.conf
+- package-lock.json
+- package.json
+- scripts/dev.mjs
+- shared/package.json
+- shared/src/AuthContext.jsx
+- shared/src/adminRepository.js
+- shared/src/apiClient.js
+- shared/src/authRepository.js
+- shared/src/request.js
+- shared/src/safeMediaUrl.js
+- shared/vite.config.js

@@ -113,12 +113,16 @@ async function shutdown(signal) {
   stopping = true
   health?.close()
   logger.info({ signal }, 'Worker shutdown started')
-  await Promise.all(workers.map((worker) => worker.close()))
-  await emailQueue.close()
-  await emailConnection.quit()
-  await prisma.$disconnect()
-  await redis.quit().catch(() => {})
-  process.exit(0)
+  const timer = setTimeout(() => process.exit(1), 15_000)
+  timer.unref()
+  const results = await Promise.allSettled(workers.map((worker) => worker.close()))
+  const queue = await Promise.allSettled([emailQueue.close()])
+  const resources = await Promise.allSettled([
+    emailConnection.quit(), prisma.$disconnect(), redis.quit(),
+  ])
+  const failed = [...results, ...queue, ...resources].some((result) => result.status === 'rejected')
+  clearTimeout(timer)
+  process.exit(failed ? 1 : 0)
 }
 
 try {

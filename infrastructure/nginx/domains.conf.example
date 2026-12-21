@@ -1,0 +1,16 @@
+# Place behind your existing HTTPS terminator and replace the example domains.
+server {
+    listen 80;
+    server_name www.example.com;
+    location / { proxy_pass http://frontend:8080; }
+}
+server {
+    listen 80;
+    server_name admin.example.com;
+    location / { proxy_pass http://admin:8080; }
+}
+server {
+    listen 80;
+    server_name api.example.com;
+    location / { proxy_pass http://api:3001; }
+}

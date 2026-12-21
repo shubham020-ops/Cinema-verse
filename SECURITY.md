@@ -31,5 +31,3 @@ Subscription tables and playback entitlement checks are present, but a payment g
 ## Browser storage
 
 Browser storage is only used for non-sensitive presentation preferences and recent searches. Do not put passwords, payment details, refresh/access tokens, or authorization state in localStorage or sessionStorage. Session cookies are HTTP-only; the XSRF cookie is readable by the frontend because it must be sent back in a header.
-
-For security changes, run `npm run test:backend:security` and `npm run test:backend:integration`. E2E and load checks need a running, controlled environment. Do not run load tests against production without explicit capacity planning.

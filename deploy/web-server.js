@@ -5,7 +5,7 @@ import path from 'node:path'
 const app = express()
 const dist = path.resolve('dist')
 
-app.use('/api', (req, res) => {
+app.use(['/api', '/health'], (req, res) => {
   const upstream = request({ hostname: 'api', port: 3001, path: req.originalUrl, method: req.method, headers: req.headers }, (reply) => {
     res.writeHead(reply.statusCode, reply.headers)
     reply.pipe(res)

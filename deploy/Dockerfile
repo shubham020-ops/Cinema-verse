@@ -27,25 +27,34 @@ USER node
 HEALTHCHECK --interval=30s --timeout=8s --start-period=30s CMD node -e "fetch('http://127.0.0.1:3002/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "src/media-worker.js"]
 
-FROM node:24-bookworm-slim AS web-build
+FROM node:24-bookworm-slim AS apps-build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit
-COPY index.html vite.config.js postcss.config.js tailwind.config.js ./
-COPY src ./src
-COPY public ./public
+COPY frontend/package.json ./frontend/
+COPY admin/package.json ./admin/
+COPY shared/package.json ./shared/
+COPY backend/package.json ./backend/
+RUN npm ci --workspace @cineverse/frontend --workspace @cineverse/admin --workspace @cineverse/shared --no-audit
+COPY frontend ./frontend
+COPY admin ./admin
+COPY shared ./shared
 ARG VITE_API_URL=/api/v1
-ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build
+ARG VITE_ADMIN_URL=
+ARG VITE_FRONTEND_URL=
+ENV VITE_API_URL=$VITE_API_URL VITE_ADMIN_URL=$VITE_ADMIN_URL VITE_FRONTEND_URL=$VITE_FRONTEND_URL
+RUN npm run build:frontend && npm run build:admin
 
 FROM node-base AS web
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=backend-build --chown=node:node /app/node_modules ./node_modules
 COPY --from=backend-build --chown=node:node /app/package.json ./package.json
-COPY --from=web-build --chown=node:node /app/dist ./dist
+COPY --from=apps-build --chown=node:node /app/frontend/dist ./dist
 COPY --chown=node:node deploy/web-server.js ./web-server.js
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:8080/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "web-server.js"]
+
+FROM web AS admin-web
+COPY --from=apps-build --chown=node:node /app/admin/dist ./dist

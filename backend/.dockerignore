@@ -2,6 +2,3 @@ node_modules
 src/generated/prisma
 .env
 .env.*
-coverage
-playwright-report
-test-results

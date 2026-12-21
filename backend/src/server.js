@@ -11,7 +11,7 @@ let app
 let server
 let stopping = false
 
-async function shutdown(signal) {
+async function shutdown(signal, exitCode = 0) {
   if (stopping) return
   stopping = true
   logger.info({ signal }, 'Graceful shutdown started')
@@ -22,7 +22,7 @@ async function shutdown(signal) {
   await redis.quit().catch(() => redis.disconnect())
   await app?.locals.queues?.close().catch((error) => logger.error({ err: error }, 'Queue disconnect failed'))
   clearTimeout(timer)
-  process.exit(0)
+  process.exit(exitCode)
 }
 
 try {
@@ -37,7 +37,10 @@ try {
   server.headersTimeout = 10_000
   server.keepAliveTimeout = 5_000
   server.maxRequestsPerSocket = 1000
-  server.on('error', (error) => logger.fatal({ err: error }, 'HTTP server error'))
+  server.on('error', (error) => {
+    logger.fatal({ err: error }, 'HTTP server error')
+    void shutdown('HTTP server error', 1)
+  })
   process.once('SIGINT', () => shutdown('SIGINT'))
   process.once('SIGTERM', () => shutdown('SIGTERM'))
 } catch (error) {

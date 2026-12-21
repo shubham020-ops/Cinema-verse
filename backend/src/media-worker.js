@@ -41,9 +41,10 @@ async function close() {
   if (closing) return
   closing = true
   health.close()
-  await worker.close()
-  await connection.quit()
-  await prisma.$disconnect()
+  const jobs = await Promise.allSettled([worker.close()])
+  const resources = await Promise.allSettled([connection.quit(), prisma.$disconnect()])
+  const failed = [...jobs, ...resources].some((result) => result.status === 'rejected')
+  process.exit(failed ? 1 : 0)
 }
 process.once('SIGINT', close)
 process.once('SIGTERM', close)

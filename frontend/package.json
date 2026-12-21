@@ -1,0 +1,38 @@
+{
+  "name": "@cineverse/frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "axios": "^1.7.9",
+    "framer-motion": "^15.0.3",
+    "gsap": "^3.12.7",
+    "hls.js": "^1.7.5",
+    "lenis": "^1.1.20",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hot-toast": "^2.4.1",
+    "react-router-dom": "^7.18.7",
+    "swiper": "^12.1.4",
+    "@cineverse/shared": "*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react": "^7.37.5",
+    "postcss": "^8.4.49",
+    "rollup": "npm:@rollup/wasm-node@^4.71.1",
+    "tailwindcss": "^3.4.17",
+    "terser": "^5.38.1",
+    "vite": "^6.0.5"
+  }
+}
